@@ -7,7 +7,7 @@ the screensaver do the rest.
 It supports Media RSS, RSS and Atom image feeds, JSON Feed, and Peapix's Windows
 Spotlight and Bing image feeds. Images are cached locally for reuse.
 
-**Version 1.0.0 · Windows 11 x64 · C++/Win32 · GPL-3.0-only**
+**Version 1.0.1 · Windows 11 x64 · C++/Win32 · GPL-3.0-only**
 
 ## Features
 
@@ -33,7 +33,7 @@ Spotlight and Bing image feeds. Images are cached locally for reuse.
 
 ## Install and get started
 
-1. Run `mRSSScreenSaver-1.0.0-x64-setup.exe`. If you are building from source,
+1. Run `mRSSScreenSaver-1.0.1-x64-setup.exe`. If you are building from source,
    see [Building](#building) below for how to create the installer.
 2. Choose a Start menu folder. You can also choose to make mRSS Screen Saver
    your current screensaver during installation.
@@ -137,7 +137,7 @@ cmake --build --preset release --target installer
 ```
 
 The installer is written to
-`build/dist/mRSSScreenSaver-1.0.0-x64-setup.exe`. This target also runs the tests.
+`build/dist/mRSSScreenSaver-1.0.1-x64-setup.exe`. This target also runs the tests.
 If Inno Setup is not detected, set `INNO_COMPILER` to the full path of `ISCC.exe`
 when configuring. See the [Developer guide](docs/DEVELOPMENT.md) for more build
 options, diagnostics and implementation details.

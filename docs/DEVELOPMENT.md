@@ -1,7 +1,7 @@
 # Developer guide
 
 This document keeps the implementation, diagnostics and build-environment notes
-separate from the [main README](../README.md). The current release is 1.0.0.
+separate from the [main README](../README.md). The current release is 1.0.1.
 
 ## Build configuration
 
@@ -34,7 +34,7 @@ image decoding, graphics and text rendering.
 
 ## Tests and diagnostics
 
-Version 1.0.0 passes 63 automated tests. Regression tests use deterministic
+Version 1.0.1 passes 63 automated tests. Regression tests use deterministic
 fixtures and a local loopback HTTP server rather than live publisher feeds.
 They cover policies, parser input limits, URL/authentication rules, dates,
 filters, settings recovery, OPML, caching, decoding and rendering. The installer
@@ -91,6 +91,10 @@ The default theme follows Windows. darkmodelib themes settings, auxiliary
 dialogs and the colour picker. Feed actions and dependent controls are disabled
 when they do not apply. The installer offers a Start menu folder, all-user
 shortcuts and optional selection as the current user's screensaver.
+Feed-list rebuilds retain selection by default. Explicit selection after Add,
+Remove, reorder and Preview restores the selection mark and keyboard focus and
+ensures the row is scrolled into view. Removal clamps the selected index to the
+remaining row count; an empty list remains unselected.
 
 ## Defaults and compatibility
 

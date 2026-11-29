@@ -1,6 +1,6 @@
-# Testing mRSS Screen Saver 1.0.0
+# Testing mRSS Screen Saver 1.0.1
 
-Version 1.0.0 is unsigned because no signing certificate was supplied.
+Version 1.0.1 is unsigned because no signing certificate was supplied.
 The installer does not alter antivirus or lock-on-resume settings.
 If Windows or Bitdefender blocks it, report the exact message; do not disable
 protection or add an exclusion to run it.
@@ -39,12 +39,12 @@ overrides already saved by a user or an earlier release are retained. Uncheck
 Override global maximum image age on an existing feed to inherit the global
 limit. Apply or OK saves the change with the normal settings backup.
 
-Version 1.0.0 fixes embedded-settings OPML imports that incorrectly reported
+Version 1.0.1 fixes embedded-settings OPML imports that incorrectly reported
 "Too many feeds" even for one feed. The actual 1000-feed limit remains. Test
 Merge and Replace with the corrected 35-entry OPML: it should import 34 unique
 feeds, with legacy overrides off unless explicitly supplied.
 
-About should show version 1.0.0, © 2026 MorpheusUK. All Rights Reserved., and
+About should show version 1.0.1, © 2026 MorpheusUK. All Rights Reserved., and
 GPL-3.0-only. The installer includes the full GPL license and third-party notices.
 
 Check that an empty list disables Edit, Remove, Up, Down, Preview, Refresh and
@@ -91,13 +91,29 @@ These results can change. Begin with Flickr rather than the other candidates.
 
 ## Report problems
 
-Version 1.0.0 adds independent Bold and Italic checkboxes to Metadata globally
+Version 1.0.1 retains the selected feed through Preview and auxiliary dialogs.
+About remains version 1.0.1 and uses a dedicated themed dialog: larger centred
+app name above the app icon, then a centred normal-size bold version line.
+Check light/dark themes and DPI scaling, plus copyright and licence text.
+The centred GitHub URL sits directly below the copyright line, prefixed with
+"Website: ", and opens https://github.com/MorpheusUK/mRSSScreenSaver in
+the default browser when clicked or activated with the keyboard.
+The Website label is ordinary body text matching the surrounding font/colour;
+only the URL is a hyperlink. The label and URL are centred together.
+Adding a feed selects it and scrolls it into view. Removing a feed selects the
+successor at the same index, or the previous last row if there is no successor.
+Removing the final feed leaves no selection and disables selection-only actions.
+Rebuilding the list preserves the previous selection where possible, and moving
+a feed keeps selection on the moved feed. Check keyboard focus and visible
+highlight after each action, including Add/Edit cancellation and an empty list.
+
+Version 1.0.1 adds independent Bold and Italic checkboxes to Metadata globally
 and per feed. Verify all four combinations, including after changing styles on
 the same text, and that both controls grey out when neither field is enabled.
 Settings/OPML tests cover style preservation and legacy regular-weight defaults;
 renderer checks cover all four combinations and cached layout invalidation.
 
-Version 1.0.0 adds Metadata globally and an unchecked-by-default per-feed
+Version 1.0.1 adds Metadata globally and an unchecked-by-default per-feed
 override. Test title-only, author-only, both, neither, missing fields, installed
 and unavailable fonts, 8/24/96 point sizes, long text and Unicode. Verify top and
 bottom centre, expiry without changing the image, paused countdown and duration
@@ -108,20 +124,20 @@ Segoe UI captions, top-centre Arial captions, and a two-second caption expiring
 while the same image remained displayed. Renderer tests cover both positions,
 font sizes, overflow, Unicode and missing-font fallback.
 
-Version 1.0.0 adds JSON Feed 1.0/1.1 and Peapix Spotlight/Bing JSON. Test both
+Version 1.0.1 adds JSON Feed 1.0/1.1 and Peapix Spotlight/Bing JSON. Test both
 Peapix URLs listed in README. Spotlight requires Include undated or Entire feed;
 both formats are unrated and respect Exclude unrated / unknown. JSON Feed tests
 cover explicit images/attachments, author inheritance, dates, tags, unsafe URLs,
 non-image media, missing IDs, depth/BOM/duplicate keys and shared cache/filter/
 decoder behavior. OPML preserves these feed URLs; format detection is automatic.
 
-Version 1.0.0 separates Eligible (eligible/total) from Status, narrows the default
+Version 1.0.1 separates Eligible (eligible/total) from Status, narrows the default
 URL column, and shows last-success and cached-body timestamps in local time.
 Check these fit the default window and that both timestamps remain accurate
 after a 304 response or failed refresh using cached data. The cache timestamp
 for older metadata is recovered from the cached feed file's modification time.
 
-Version 1.0.0 adds Rotating cube, Collage (six tiles assemble into the next
+Version 1.0.1 adds Rotating cube, Collage (six tiles assemble into the next
 photo), and Pan & zoom. Exercise each in preview and fullscreen, both Fit and
 Fill, and through Random with only that effect selected. Pan & zoom should move
 through the display interval and hold still when playback is paused. Existing
@@ -129,7 +145,7 @@ transition and Random choices must survive upgrade. Include undated items stays
 beside the age settings. Rendering tests cover transition endpoints and interior
 frames for both image layouts.
 
-For version 1.0.0, verify that Setup offers the Start menu folder page and that
+For version 1.0.1, verify that Setup offers the Start menu folder page and that
 shortcuts are visible from a standard user account. Check the landscape/RSS icon
 on Setup, the screensaver file and settings window. New settings and Restore
 Defaults should use a two-second transition; saved values remain unchanged.

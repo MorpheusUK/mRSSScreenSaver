@@ -4,7 +4,7 @@
 [Setup]
 AppId={{052F838E-2A1B-4BC8-B186-8CB0FC9F38F2}
 AppName=mRSS Screen Saver
-AppVersion=1.0.0
+AppVersion=1.0.1
 AppPublisher=MorpheusUK
 DefaultDirName={autopf}\mRSS Screen Saver
 DefaultGroupName=mRSS Screen Saver
@@ -17,7 +17,7 @@ MinVersion=10.0.22000
 PrivilegesRequired=admin
 WizardStyle=modern dynamic
 OutputDir={#BuildRoot}\dist
-OutputBaseFilename=mRSSScreenSaver-1.0.0-x64-setup
+OutputBaseFilename=mRSSScreenSaver-1.0.1-x64-setup
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayName=mRSS Screen Saver

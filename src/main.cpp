@@ -121,16 +121,6 @@ bool ask(HWND h, const wchar_t *s)
 {
     return dmlib::darkMessageBoxW(h, s, L"mRSS Screen Saver", MB_YESNO | MB_ICONQUESTION) == IDYES;
 }
-void showAbout(HWND h)
-{
-    dmlib::darkMessageBoxW(
-        h,
-        L"mRSS Screen Saver\nVersion " MRSS_APP_VERSION_W L"\n\n\u00A9 2026 MorpheusUK. All Rights Reserved."
-        L"\n\nLicensed under the GNU General Public License, version 3.0 (GPL-3.0-only)."
-        L"\nThis software comes with no warranty. See LICENSE.txt in the installation folder."
-        L"\n\nIncludes darkmodelib, PCRE2 and nlohmann/json under their respective licenses.",
-        L"About mRSS Screen Saver", MB_OK | MB_ICONINFORMATION);
-}
 void theme(HWND h, unsigned choice)
 {
     HIGHCONTRASTW hc{sizeof(hc)};
@@ -287,6 +277,137 @@ void dpi(HWND h, LPARAM l)
                  SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+struct AboutDialog
+{
+    Layout ui;
+    unsigned appearance = 0;
+    HFONT headingFont = nullptr, versionFont = nullptr;
+    ~AboutDialog()
+    {
+        if (headingFont)
+            DeleteObject(headingFont);
+        if (versionFont)
+            DeleteObject(versionFont);
+    }
+    void format(HWND h)
+    {
+        const auto heading = CreateFontW(-scale(h, 24), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                                         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                                         CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        const auto version = CreateFontW(-scale(h, 14), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+                                         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                                         CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        SendDlgItemMessageW(h, 10, WM_SETFONT, reinterpret_cast<WPARAM>(heading), TRUE);
+        SendDlgItemMessageW(h, 12, WM_SETFONT, reinterpret_cast<WPARAM>(version), TRUE);
+        if (headingFont)
+            DeleteObject(headingFont);
+        if (versionFont)
+            DeleteObject(versionFont);
+        headingFont = heading;
+        versionFont = version;
+        const auto icon =
+            LoadImageW(instance, MAKEINTRESOURCEW(101), IMAGE_ICON, scale(h, 64), scale(h, 64), LR_SHARED);
+        SendDlgItemMessageW(h, 11, STM_SETIMAGE, IMAGE_ICON, reinterpret_cast<LPARAM>(icon));
+        SIZE linkSize{};
+        SendDlgItemMessageW(h, 17, LM_GETIDEALSIZE, 0, reinterpret_cast<LPARAM>(&linkSize));
+        if (linkSize.cx > 0)
+        {
+            RECT client{};
+            GetClientRect(h, &client);
+            SIZE labelSize{};
+            const auto dc = GetDC(h);
+            const auto labelFont = reinterpret_cast<HFONT>(SendDlgItemMessageW(h, 18, WM_GETFONT, 0, 0));
+            const auto previousFont = SelectObject(dc, labelFont);
+            GetTextExtentPoint32W(dc, L"Website:", 8, &labelSize);
+            SelectObject(dc, previousFont);
+            ReleaseDC(h, dc);
+            const int labelWidth = static_cast<int>(labelSize.cx), gap = scale(h, 6);
+            const int width =
+                (std::min)(static_cast<int>(linkSize.cx) + scale(h, 4), scale(h, 484) - labelWidth - gap);
+            const int left = (client.right - labelWidth - gap - width) / 2;
+            SetWindowPos(control(h, 18), nullptr, left, scale(h, 220), labelWidth, scale(h, 24),
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+            SetWindowPos(control(h, 17), nullptr, left + labelWidth + gap, scale(h, 220), width,
+                         (std::max)(static_cast<int>(linkSize.cy), scale(h, 24)),
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+};
+INT_PTR CALLBACK aboutProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+    auto *s = reinterpret_cast<AboutDialog *>(GetWindowLongPtrW(h, DWLP_USER));
+    if (m == WM_INITDIALOG)
+    {
+        s = reinterpret_cast<AboutDialog *>(l);
+        SetWindowLongPtrW(h, DWLP_USER, l);
+        sizeDialog(h, L"About mRSS Screen Saver", 520, 470);
+        auto &u = s->ui;
+        u.baseW = 520;
+        u.baseH = 470;
+        u.add(h, 10, L"STATIC", L"mRSS Screen Saver", SS_CENTER, 18, 20, 484, 34);
+        u.add(h, 11, L"STATIC", L"", SS_ICON | SS_CENTERIMAGE, 228, 68, 64, 64);
+        u.add(h, 12, L"STATIC", L"Version " MRSS_APP_VERSION_W, SS_CENTER, 18, 146, 484, 24);
+        u.add(h, 13, L"STATIC", L"\u00a9 2026 MorpheusUK. All Rights Reserved.", SS_CENTER, 18, 188, 484, 22);
+        u.add(h, 14, L"STATIC", L"Licensed under the GNU General Public License\nversion 3.0 (GPL-3.0-only).",
+              SS_CENTER, 18, 264, 484, 40);
+        u.add(h, 15, L"STATIC",
+              L"This software comes with no warranty.\nSee LICENSE.txt in the installation folder.",
+              SS_CENTER, 18, 313, 484, 40);
+        u.add(h, 16, L"STATIC",
+              L"Includes darkmodelib, PCRE2 and nlohmann/json\nunder their respective licenses.", SS_CENTER,
+              18, 364, 484, 40);
+        u.add(h, 17, WC_LINK,
+              L"<a "
+              L"href=\"https://github.com/MorpheusUK/mRSSScreenSaver\">https://github.com/MorpheusUK/"
+              L"mRSSScreenSaver</a>",
+              WS_TABSTOP | LWS_USEVISUALSTYLE, 18, 220, 484, 24);
+        u.add(h, 18, L"STATIC", L"Website:", SS_LEFT, 18, 220, 70, 24);
+        u.button(h, IDOK, L"OK", 212, 428);
+        s->format(h);
+        theme(h, s->appearance);
+        return TRUE;
+    }
+    if (!s)
+        return FALSE;
+    if (m == WM_DPICHANGED)
+    {
+        dpi(h, l);
+        s->ui.resize(h);
+        s->format(h);
+        return TRUE;
+    }
+    if (m == WM_SETTINGCHANGE)
+    {
+        theme(h, s->appearance);
+        return TRUE;
+    }
+    if (m == WM_NOTIFY)
+    {
+        const auto *notification = reinterpret_cast<NMHDR *>(l);
+        if (notification->idFrom == 17 && (notification->code == NM_CLICK || notification->code == NM_RETURN))
+        {
+            const auto opened = reinterpret_cast<INT_PTR>(
+                ShellExecuteW(h, L"open", L"https://github.com/MorpheusUK/mRSSScreenSaver", nullptr, nullptr,
+                              SW_SHOWNORMAL));
+            if (opened <= 32)
+                dmlib::darkMessageBoxW(h, L"Could not open the GitHub page in your default browser.",
+                                       L"mRSS Screen Saver", MB_OK | MB_ICONERROR);
+            return TRUE;
+        }
+    }
+    if (m == WM_CLOSE || (m == WM_COMMAND && (LOWORD(w) == IDOK || LOWORD(w) == IDCANCEL)))
+    {
+        EndDialog(h, 0);
+        return TRUE;
+    }
+    return FALSE;
+}
+void showAbout(HWND h, unsigned appearance)
+{
+    AboutDialog dialog;
+    dialog.appearance = appearance;
+    modal(h, L"", 520, 470, aboutProc, reinterpret_cast<LPARAM>(&dialog));
+}
 struct FilterDialog
 {
     Layout ui;
@@ -1518,9 +1639,25 @@ struct Main
         for (const int id : randomControls)
             EnableWindow(control(dialog, id), transition == Transition::random);
     }
+    void selectRow(int selection)
+    {
+        const auto list = control(dialog, 10);
+        const int count = ListView_GetItemCount(list);
+        if (selection < 0 || count == 0)
+            return;
+        selection = (std::min)(selection, count - 1);
+        ListView_SetItemState(list, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+        ListView_SetItemState(list, selection, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+        ListView_SetSelectionMark(list, selection);
+        ListView_EnsureVisible(list, selection, FALSE);
+        SetFocus(list);
+        updateControls();
+    }
     void rows(int selection = -1)
     {
         HWND list = control(dialog, 10);
+        if (selection < 0)
+            selection = row();
         ListView_DeleteAllItems(list);
         for (std::size_t i = 0; i < settings.feeds.size(); ++i)
         {
@@ -1539,9 +1676,7 @@ struct Main
             ListView_SetItemText(list, item.iItem, 3, const_cast<wchar_t *>(text));
             ListView_SetCheckState(list, item.iItem, f.policy.enabled);
         }
-        if (selection >= 0)
-            ListView_SetItemState(list, selection, LVIS_SELECTED | LVIS_FOCUSED,
-                                  LVIS_SELECTED | LVIS_FOCUSED);
+        selectRow(selection);
         updateControls();
     }
     void fill()
@@ -1893,6 +2028,7 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                 const int row = s->row();
                 if (id == 12 && row < 0)
                     return TRUE;
+                int selection = row;
                 FeedDialog f;
                 f.appearance = s->settings.theme;
                 f.globalAge = s->settings.defaults.age;
@@ -1913,10 +2049,12 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                         s->settings.feeds[static_cast<std::size_t>(row)] = std::move(f.feed);
                     else
                         s->settings.feeds.push_back(std::move(f.feed));
-                    s->rows(id == 12 ? row : static_cast<int>(s->settings.feeds.size() - 1));
+                    selection = id == 12 ? row : static_cast<int>(s->settings.feeds.size() - 1);
+                    s->rows(selection);
                     s->refresh();
                 }
                 theme(h, s->settings.theme);
+                s->selectRow(selection);
                 return TRUE;
             }
             if (id == 13)
@@ -1927,7 +2065,7 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                 if (row >= 0 && ask(h, L"Remove the selected feed? Apply saves this change."))
                 {
                     s->settings.feeds.erase(s->settings.feeds.begin() + row);
-                    s->rows();
+                    s->rows(row);
                 }
                 return TRUE;
             }
@@ -1956,12 +2094,15 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                     preview.random = false;
                     showPlayback(h, preview);
                     theme(h, s->settings.theme);
+                    s->selectRow(row);
                 }
                 return TRUE;
             }
             if (id == 17)
             {
+                const int selection = s->row();
                 s->refresh();
+                s->selectRow(selection);
                 return TRUE;
             }
             if (id == 18)
@@ -2063,12 +2204,15 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
             }
             if (id == 54)
             {
+                const int selection = s->row();
                 dmlib::darkMessageBoxW(h, codecStatus().c_str(), L"Installed Microsoft image decoders",
                                        MB_OK);
+                s->selectRow(selection);
                 return TRUE;
             }
             if (id == 57)
             {
+                const int selection = s->row();
                 s->read();
                 MetadataDialog dialog;
                 dialog.appearance = s->settings.theme;
@@ -2076,15 +2220,19 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                 if (modal(h, L"", 510, 310, metadataProc, reinterpret_cast<LPARAM>(&dialog)) == 1)
                     s->settings.metadata = std::move(dialog.options);
                 theme(h, s->settings.theme);
+                s->selectRow(selection);
                 return TRUE;
             }
             if (id == 56)
             {
-                showAbout(h);
+                const int selection = s->row();
+                showAbout(h, s->settings.theme);
+                s->selectRow(selection);
                 return TRUE;
             }
             if (id == 48)
             {
+                const int selection = s->row();
                 static COLORREF custom[16]{};
                 CHOOSECOLORW c{sizeof(c)};
                 c.hwndOwner = h;
@@ -2095,10 +2243,12 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                 if (dmlib::darkChooseColorW(&c))
                     s->settings.background = (GetRValue(c.rgbResult) << 16) | (GetGValue(c.rgbResult) << 8) |
                                              GetBValue(c.rgbResult);
+                s->selectRow(selection);
                 return TRUE;
             }
             if (id == IDOK || id == 55)
             {
+                const int selection = s->row();
                 s->read();
                 s->stop();
                 saveSettings(s->settings);
@@ -2108,6 +2258,8 @@ INT_PTR CALLBACK mainProc(HWND h, UINT m, WPARAM w, LPARAM l)
                 set(h, 60, L"Settings saved.");
                 if (id == IDOK)
                     EndDialog(h, 1);
+                else
+                    s->selectRow(selection);
                 return TRUE;
             }
             if (id == 36 && HIWORD(w) == CBN_SELCHANGE)
@@ -2189,7 +2341,8 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int)
     const auto com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(com))
         return 1;
-    INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES};
+    INITCOMMONCONTROLSEX controls{sizeof(controls),
+                                  ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES | ICC_LINK_CLASS};
     InitCommonControlsEx(&controls);
     dmlib::initDarkMode();
     dmlib::setDarkModeConfigEx(dmlib::isDarkModeReg() ? 1 : 0);

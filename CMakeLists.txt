@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(mRSSScreenSaver VERSION 1.0.0 LANGUAGES C CXX RC)
+project(mRSSScreenSaver VERSION 1.0.1 LANGUAGES C CXX RC)
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "This project requires 64-bit Windows.")
 endif()
