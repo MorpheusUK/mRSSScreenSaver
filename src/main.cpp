@@ -863,6 +863,9 @@ struct Playback
     std::chrono::steady_clock::time_point transitionStart{}, visibleStart{};
     bool animating = false;
     float motionProgress = 0;
+    float transitionFrame = 1;
+    std::uint64_t motionSequence = 0;
+    std::optional<std::chrono::steady_clock::time_point> pausedSince;
     std::chrono::steady_clock::time_point motionTick{};
     std::optional<Item> displayedItem;
     std::wstring caption;
@@ -990,6 +993,7 @@ struct Playback
         if (catalog.items.empty())
             return;
         playing = false;
+        pausedSince = std::chrono::steady_clock::now();
         set(dialog, 103, L"Play");
         if (direction == -2)
             index = 0;
@@ -1016,6 +1020,7 @@ struct Playback
     }
     void render(float progress)
     {
+        transitionFrame = (std::clamp)(progress, 0.f, 1.f);
         for (auto &c : canvases)
             if (c->renderer)
                 draw(*c->renderer, progress);
@@ -1040,7 +1045,7 @@ LRESULT CALLBACK canvasProc(HWND h, UINT m, WPARAM w, LPARAM l)
             if (m == WM_SIZE && c->renderer)
             {
                 c->renderer->resize();
-                s.render(1);
+                s.render(s.transitionFrame);
                 return 0;
             }
             if (m == WM_PAINT)
@@ -1057,7 +1062,7 @@ LRESULT CALLBACK canvasProc(HWND h, UINT m, WPARAM w, LPARAM l)
                     }
                 } end{h, &p};
                 if (c->renderer)
-                    s.draw(*c->renderer, s.animating ? 0.f : 1.f);
+                    s.draw(*c->renderer, s.transitionFrame);
                 else
                     FillRect(p.hdc, &p.rcPaint, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
                 return 0;
@@ -1256,13 +1261,14 @@ INT_PTR CALLBACK playbackProc(HWND h, UINT m, WPARAM w, LPARAM l)
             }
             if (pixels)
             {
+                const auto sequence = s->motionSequence++;
                 for (auto &c : s->canvases)
                     if (c->renderer)
-                        c->renderer->setImage(*pixels);
+                        c->renderer->setImage(*pixels, sequence);
                 s->effect = s->settings.defaults.transition;
                 BOOL animations = TRUE;
                 SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-                if (!animations || s->catalog.items.size() < 2)
+                if (!animations)
                     s->effect = Transition::none;
                 if (s->effect == Transition::random)
                 {
@@ -1274,9 +1280,12 @@ INT_PTR CALLBACK playbackProc(HWND h, UINT m, WPARAM w, LPARAM l)
                         effects.empty() ? Transition::none : effects[std::random_device{}() % effects.size()];
                 }
                 s->transitionStart = std::chrono::steady_clock::now();
+                if (s->catalog.items.size() < 2 && s->effect != Transition::panZoom)
+                    s->effect = Transition::none;
                 s->motionTick = s->transitionStart;
                 s->motionProgress = 0;
-                s->animating = s->effect != Transition::none && s->settings.defaults.transitionSeconds > 0;
+                s->animating = s->effect != Transition::none && s->settings.defaults.transitionSeconds > 0 &&
+                               s->catalog.items.size() > 1;
                 s->visibleStart =
                     s->transitionStart +
                     std::chrono::seconds(s->animating ? s->settings.defaults.transitionSeconds : 0);
@@ -1285,6 +1294,8 @@ INT_PTR CALLBACK playbackProc(HWND h, UINT m, WPARAM w, LPARAM l)
                                           effectiveMetadata(s->settings, s->displayedItem->feed));
                 s->metadataElapsed = 0;
                 s->metadataTick = s->visibleStart;
+                if (!s->playing)
+                    s->pausedSince = s->visibleStart;
                 s->render(s->animating ? 0.f : 1.f);
                 if (s->animating || (s->effect == Transition::panZoom && s->playing))
                     SetTimer(h, 2, 33, nullptr);
@@ -1359,6 +1370,8 @@ INT_PTR CALLBACK playbackProc(HWND h, UINT m, WPARAM w, LPARAM l)
                         effectiveDisplaySeconds(s->settings.defaults, s->catalog.items[s->index].feed.policy);
                     s->motionProgress = (std::min)(1.f, s->motionProgress + elapsed / duration);
                     s->render(1);
+                    if (s->motionProgress >= 1)
+                        KillTimer(h, 2);
                 }
                 s->motionTick = now;
                 return TRUE;
@@ -1496,10 +1509,19 @@ INT_PTR CALLBACK playbackProc(HWND h, UINT m, WPARAM w, LPARAM l)
                 s->navigate(2);
             if (id == 103)
             {
+                const auto now = std::chrono::steady_clock::now();
+                if (s->playing)
+                    s->pausedSince = now;
+                else if (s->pausedSince)
+                {
+                    const auto pauseStart = (std::max)(*s->pausedSince, s->visibleStart);
+                    if (now > pauseStart)
+                        s->visibleStart += now - pauseStart;
+                    s->pausedSince.reset();
+                }
                 s->playing = !s->playing;
-                s->visibleStart = std::chrono::steady_clock::now();
-                s->motionTick = s->visibleStart;
-                s->metadataTick = s->visibleStart;
+                s->motionTick = now;
+                s->metadataTick = now;
                 if (s->effect == Transition::panZoom && s->playing)
                     SetTimer(h, 2, 33, nullptr);
                 else if (!s->animating)

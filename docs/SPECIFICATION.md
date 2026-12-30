@@ -171,7 +171,12 @@ manual Refresh. Avoid duplicate concurrent refreshes.
 
 Additional transitions: perspective rotating cube; a six-piece tile collage
 assembly; pan & zoom during the display interval with a cross-fade between
-images. All participate in the selectable Random effect set. Preserve existing
+images. Pan & zoom interpolates bounded start/end focus boxes over the effective
+image duration, alternating horizontal direction and zoom in/out. Ease motion
+at the endpoints, limit enlargement for small photos, and retain the outgoing
+camera pose during transitions. Fit retains fixed letterboxing; Fill covers the
+viewport. Preview pause/resume preserves position and remaining display time.
+All participate in the selectable Random effect set. Preserve existing
 numeric transition IDs and saved Random selections. Undated inclusion remains
 an age option, independent of content ratings.
 

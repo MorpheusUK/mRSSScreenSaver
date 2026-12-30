@@ -23,7 +23,7 @@ class Renderer
     explicit Renderer(HWND window);
     ~Renderer();
     void resize();
-    void setImage(const Pixels &image);
+    void setImage(const Pixels &image, std::uint64_t sequence = 0);
     void clear();
     void draw(float progress, Transition transition, const Settings &settings, float motionProgress = 0,
               std::wstring_view caption = {}, const MetadataOptions *metadata = nullptr);

@@ -753,6 +753,18 @@ TEST_F(Integration, RenderAllTransitions)
             }
         }
         auto hdr = pixels;
+        // Carry the actual outgoing camera pose into each subsequent cross-fade,
+        // including changes to another transition in Random mode.
+        for (unsigned sequence = 0; sequence < 4; ++sequence)
+        {
+            renderer.draw(1, Transition::panZoom, settings, .73f);
+            renderer.setImage(pixels, sequence);
+            for (float progress : {0.f, .5f, 1.f})
+                renderer.draw(progress, Transition::panZoom, settings, 0);
+            renderer.draw(1, Transition::panZoom, settings, 1);
+            renderer.setImage(pixels, sequence + 1);
+            renderer.draw(.5f, Transition::crossFade, settings);
+        }
         hdr.hdr = true;
         for (std::size_t i = 0; i < hdr.rgba.size(); i += 4)
         {

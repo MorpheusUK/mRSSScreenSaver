@@ -2,6 +2,7 @@
 // Copyright (C) 2026 MorpheusUK. All Rights Reserved.
 
 #include "mrss/graphics.hpp"
+#include "mrss/motion.hpp"
 #include <algorithm>
 #include <cmath>
 #include <d2d1_3.h>
@@ -184,6 +185,13 @@ struct Renderer::Impl
     float captionWidth = 0, captionSize = 0;
     bool captionBold = false, captionItalic = false;
     bool currentHdr = false, previousHdr = false;
+    struct Pose
+    {
+        bool pan = false, fill = false;
+        float progress = 0;
+        std::uint64_t sequence = 0;
+    };
+    Pose currentPose, previousPose;
     bool hdrDisplay = false;
     float displayMax = 80;
     explicit Impl(HWND h) : hwnd(h)
@@ -311,11 +319,13 @@ struct Renderer::Impl
                 hr(s3->SetColorSpace1(DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709));
         }
     }
-    void image(const Pixels &p)
+    void image(const Pixels &p, std::uint64_t sequence)
     {
         previous = current;
         previousColor = currentColor;
         previousHdr = currentHdr;
+        previousPose = currentPose;
+        currentPose = {false, false, 0, sequence};
         current.Reset();
         currentColor.Reset();
         currentHdr = p.hdr;
@@ -340,9 +350,24 @@ struct Renderer::Impl
         const auto size = context->GetSize(), src = bitmap->GetSize();
         const float ratio = settings.fill ? (std::max)(size.width / src.width, size.height / src.height)
                                           : (std::min)(size.width / src.width, size.height / src.height);
-        const float w = src.width * ratio * scale * zoom, h = src.height * ratio * zoom;
-        const auto rect = D2D1::RectF((size.width - w) / 2 + x, (size.height - h) / 2 + y,
-                                      (size.width + w) / 2 + x, (size.height + h) / 2 + y);
+        float w = src.width * ratio * scale * zoom, h = src.height * ratio * zoom;
+        auto rect = D2D1::RectF((size.width - w) / 2 + x, (size.height - h) / 2 + y, (size.width + w) / 2 + x,
+                                (size.height + h) / 2 + y);
+        auto clip = D2D1::RectF(0, 0, size.width, size.height);
+        const auto &pose = bitmap == current.Get() ? currentPose : previousPose;
+        if (pose.pan)
+        {
+            const auto view = panZoomView(src.width, src.height, size.width, size.height, pose.fill,
+                                          pose.progress, pose.sequence);
+            const auto &d = view.destination;
+            w = d.width * scale;
+            h = d.height;
+            const float left = size.width / 2 + (d.x - size.width / 2) * scale + x;
+            rect = D2D1::RectF(left, d.y + y, left + w, d.y + y + h);
+            const auto &c = view.clip;
+            const float clipLeft = size.width / 2 + (c.x - size.width / 2) * scale + x;
+            clip = D2D1::RectF(clipLeft, c.y + y, clipLeft + c.width * scale, c.y + y + c.height);
+        }
         ComPtr<ID2D1Effect> color, tone, affine;
         hr(context->CreateEffect(CLSID_D2D1ColorManagement, &color));
         color->SetInput(0, bitmap);
@@ -372,6 +397,7 @@ struct Renderer::Impl
                             D2D1::Matrix3x2F::Scale(w / src.width, h / src.height) *
                                 D2D1::Matrix3x2F::Translation(rect.left, rect.top)));
         context->PushAxisAlignedClip(D2D1::RectF(0, 0, size.width, size.height), D2D1_ANTIALIAS_MODE_ALIASED);
+        context->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
         if (opacity < 1)
         {
             D2D1_LAYER_PARAMETERS1 parameters = D2D1::LayerParameters1();
@@ -393,6 +419,7 @@ struct Renderer::Impl
         if (opacity < 1)
             context->PopLayer();
         context->PopAxisAlignedClip();
+        context->PopAxisAlignedClip();
     }
 };
 Renderer::Renderer(HWND w) : p_(std::make_unique<Impl>(w)) {}
@@ -401,9 +428,9 @@ void Renderer::resize()
 {
     p_->resize();
 }
-void Renderer::setImage(const Pixels &image)
+void Renderer::setImage(const Pixels &image, std::uint64_t sequence)
 {
-    p_->image(image);
+    p_->image(image, sequence);
 }
 void Renderer::clear()
 {
@@ -411,11 +438,16 @@ void Renderer::clear()
     p_->previous.Reset();
     p_->currentColor.Reset();
     p_->previousColor.Reset();
+    p_->currentPose = {};
+    p_->previousPose = {};
 }
 void Renderer::draw(float p, Transition transition, const Settings &s, float motionProgress,
                     std::wstring_view caption, const MetadataOptions *metadata)
 {
     auto &r = *p_;
+    r.currentPose.pan = transition == Transition::panZoom;
+    r.currentPose.progress = motionProgress;
+    r.currentPose.fill = s.fill;
     r.context->BeginDraw();
     r.context->SetTransform(D2D1::Matrix3x2F::Identity());
     r.context->Clear(D2D1::ColorF((s.background >> 16 & 255) / 255.f, (s.background >> 8 & 255) / 255.f,
@@ -474,13 +506,9 @@ void Renderer::draw(float p, Transition transition, const Settings &s, float mot
         break;
     }
     case Transition::panZoom: {
-        const auto motion = (std::clamp)(motionProgress, 0.f, 1.f);
-        const auto height = r.context->GetSize().height;
         if (t < 1)
-            r.paint(r.previous.Get(), r.previousColor.Get(), r.previousHdr, 1, width * .02f, 1, s, nullptr,
-                    1.14f, -height * .01f);
-        r.paint(r.current.Get(), r.currentColor.Get(), r.currentHdr, t, width * (-.02f + .04f * motion), 1, s,
-                nullptr, 1.04f + .1f * motion, height * (.01f - .02f * motion));
+            old();
+        next(t);
         break;
     }
     case Transition::collage: {

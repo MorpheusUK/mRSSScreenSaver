@@ -1,7 +1,7 @@
 # Developer guide
 
 This document keeps the implementation, diagnostics and build-environment notes
-separate from the [main README](../README.md). The current release is 1.0.1.
+separate from the [main README](../README.md). The current release is 1.0.2.
 
 ## Build configuration
 
@@ -34,7 +34,7 @@ image decoding, graphics and text rendering.
 
 ## Tests and diagnostics
 
-Version 1.0.1 passes 63 automated tests. Regression tests use deterministic
+Version 1.0.2 passes 66 automated tests. Regression tests use deterministic
 fixtures and a local loopback HTTP server rather than live publisher feeds.
 They cover policies, parser input limits, URL/authentication rules, dates,
 filters, settings recovery, OPML, caching, decoding and rendering. The installer

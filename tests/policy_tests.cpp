@@ -2,12 +2,56 @@
 // Copyright (C) 2026 MorpheusUK. All Rights Reserved.
 
 #include "mrss/policy.hpp"
+#include "mrss/motion.hpp"
 #include <gtest/gtest.h>
 #include <array>
 #include <set>
 
 using namespace mrss;
 using namespace std::chrono;
+TEST(PanZoom, FocusBoxesStayInsideImageAndCoverFrame)
+{
+    for (auto dimensions : {std::array<float, 2>{4000, 3000}, {3000, 4000}, {6000, 800}, {320, 240}})
+        for (bool fill : {false, true})
+            for (unsigned sequence = 0; sequence < 4; ++sequence)
+                for (int step = 0; step <= 100; ++step)
+                {
+                    const auto v =
+                        panZoomView(dimensions[0], dimensions[1], 1920, 1080, fill, step / 100.f, sequence);
+                    EXPECT_GE(v.source.x, -.001f);
+                    EXPECT_GE(v.source.y, -.001f);
+                    EXPECT_LE(v.source.x + v.source.width, dimensions[0] + .001f);
+                    EXPECT_LE(v.source.y + v.source.height, dimensions[1] + .001f);
+                    EXPECT_LE(v.destination.x, v.clip.x + .01f);
+                    EXPECT_LE(v.destination.y, v.clip.y + .01f);
+                    EXPECT_GE(v.destination.x + v.destination.width, v.clip.x + v.clip.width - .01f);
+                    EXPECT_GE(v.destination.y + v.destination.height, v.clip.y + v.clip.height - .01f);
+                    EXPECT_NEAR(v.destination.width / dimensions[0], v.destination.height / dimensions[1],
+                                .001f);
+                }
+}
+TEST(PanZoom, MotionIncludesHorizontalPanAndZoomInBothDirections)
+{
+    for (unsigned sequence = 0; sequence < 4; ++sequence)
+    {
+        const auto a = panZoomView(4000, 3000, 1920, 1080, false, 0, sequence);
+        const auto b = panZoomView(4000, 3000, 1920, 1080, false, 1, sequence);
+        const float delta = (b.source.x + b.source.width / 2) - (a.source.x + a.source.width / 2);
+        EXPECT_GT(delta * ((sequence & 1) ? -1 : 1), 50);
+        EXPECT_GT((a.source.width - b.source.width) * ((sequence & 2) ? -1 : 1), 50);
+        EXPECT_FLOAT_EQ(a.clip.x, b.clip.x);
+        EXPECT_FLOAT_EQ(a.clip.height, b.clip.height);
+    }
+}
+TEST(PanZoom, ProgressIsBoundedAndEasesAtEndpoints)
+{
+    const auto start = panZoomView(4000, 3000, 1920, 1080, true, 0, 0);
+    const auto before = panZoomView(4000, 3000, 1920, 1080, true, -1, 0);
+    const auto near = panZoomView(4000, 3000, 1920, 1080, true, .001f, 0);
+    EXPECT_FLOAT_EQ(start.source.x, before.source.x);
+    EXPECT_NEAR(start.source.width, near.source.width, .01f);
+    EXPECT_EQ(panZoomView(0, 3000, 1920, 1080, true, 0, 0).destination.width, 0);
+}
 namespace
 {
 Time at(int y, unsigned m, unsigned d)

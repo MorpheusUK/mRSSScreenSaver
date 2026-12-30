@@ -1,6 +1,17 @@
-# Testing mRSS Screen Saver 1.0.1
+# Testing mRSS Screen Saver 1.0.2
 
-Version 1.0.1 is unsigned because no signing certificate was supplied.
+Pan & zoom regression checks: use portrait, landscape, panoramic and small
+images in both Fit and Fill. Observe horizontal movement and gradual zoom
+through the full display interval; successive photos alternate direction and
+zoom in/out. Fit borders stay fixed and Fill exposes no empty edges. Check
+cross-fades for position jumps, including Random mode switching to another
+effect. Pause/resume should retain the camera position and remaining duration.
+Repaint/resize during a cross-fade must not restart it. A single-image feed
+animates once and then holds without continual redraws. Respect Windows'
+disabled animation preference. These motion paths also have automated bounds,
+direction, aspect-ratio and endpoint tests plus native Direct2D render coverage.
+
+Version 1.0.2 is unsigned because no signing certificate was supplied.
 The installer does not alter antivirus or lock-on-resume settings.
 If Windows or Bitdefender blocks it, report the exact message; do not disable
 protection or add an exclusion to run it.
@@ -44,7 +55,7 @@ Version 1.0.1 fixes embedded-settings OPML imports that incorrectly reported
 Merge and Replace with the corrected 35-entry OPML: it should import 34 unique
 feeds, with legacy overrides off unless explicitly supplied.
 
-About should show version 1.0.1, © 2026 MorpheusUK. All Rights Reserved., and
+About should show version 1.0.2, © 2026 MorpheusUK. All Rights Reserved., and
 GPL-3.0-only. The installer includes the full GPL license and third-party notices.
 
 Check that an empty list disables Edit, Remove, Up, Down, Preview, Refresh and
@@ -92,7 +103,7 @@ These results can change. Begin with Flickr rather than the other candidates.
 ## Report problems
 
 Version 1.0.1 retains the selected feed through Preview and auxiliary dialogs.
-About remains version 1.0.1 and uses a dedicated themed dialog: larger centred
+About uses a dedicated themed dialog: larger centred
 app name above the app icon, then a centred normal-size bold version line.
 Check light/dark themes and DPI scaling, plus copyright and licence text.
 The centred GitHub URL sits directly below the copyright line, prefixed with
